@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expected Hardware Output Simulator | ZedBoard 32-bit AXI3 DMA</title>
+  <style>
+    :root {
+      --background: #060a10;
+      --card: #0d1420;
+      --card-border: #1e2d45;
+      --border: #2a3f5f;
+      --foreground: #e6edf7;
+      --muted-foreground: #8fa3bf;
+      --code-foreground: #a7f3d0;
+      --primary: #00e5ff;
+      --primary-foreground: #041019;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --error: #ef4444;
+      --mono: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+      --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 18px;
+      font-family: var(--sans);
+      background: var(--background);
+      color: var(--foreground);
+      background-image:
+        linear-gradient(to right, rgba(0,229,255,0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0,229,255,0.04) 1px, transparent 1px);
+      background-size: 30px 30px;
+    }
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.55);
+    }
+    .hdr {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--card-border);
+    }
+    h1 { margin: 0; font-size: 20px; }
+    .sub { margin: 4px 0 0; font-size: 13px; color: var(--muted-foreground); }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 16px 0;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--card-border);
+    }
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: #111b2b;
+      color: var(--foreground);
+    }
+    button.primary {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    button:hover { filter: brightness(1.08); }
+    .badge {
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--card-border);
+      background: #080e17;
+      color: var(--primary);
+    }
+    .desc {
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: #080e17;
+      border: 1px solid var(--card-border);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    code { font-family: var(--mono); color: var(--primary); }
+    .blocks {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .blk {
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+      background: #0a101b;
+      text-align: center;
+      transition: 0.2s ease;
+    }
+    .blk.active {
+      border-color: var(--primary);
+      box-shadow: 0 0 14px rgba(0,229,255,0.28);
+    }
+    .blk-t { font-weight: 700; font-size: 13px; }
+    .blk-s { font-family: var(--mono); font-size: 11px; color: var(--muted-foreground); margin-top: 3px; }
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .panel {
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+      background: #080e17;
+    }
+    .panel-hdr {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid var(--card-border);
+    }
+    .led-row {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 6px;
+      text-align: center;
+      font-family: var(--mono);
+    }
+    .led-dot {
+      width: 18px;
+      height: 18px;
+      margin: 0 auto;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+    }
+    @keyframes pulseBeat { 0%,49% { opacity: 1; } 50%,100% { opacity: 0.25; } }
+    .hb-blink { animation: pulseBeat 0.67s infinite; }
+    pre {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--code-foreground);
+      max-height: 220px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hdr">
+      <div>
+        <h1>ZedBoard Expected Hardware Output Simulator</h1>
+        <p class="sub">Interactive walkthrough of clicking <strong>&#9655; Run</strong> in Vitis 2025.2 (<code>dma_test_app.elf</code> + <code>DMA_32_bit_design_1_wrapper.bit</code>)</p>
+      </div>
+      <a href="index.html" style="font-family:var(--mono); font-size:12px; color:var(--primary); text-decoration:none; border:1px solid var(--card-border); padding:6px 12px; border-radius:8px;">&larr; Project Showcase</a>
+    </div>
+
+    <div class="controls">
+      <div class="btn-group">
+        <button id="btnPlay" class="primary">&#9654; Simulate Vitis Run</button>
+        <button id="btnStep">Next Step</button>
+        <button id="btnReset">Reset</button>
+      </div>
+      <span id="stageBadge" class="badge">Stage 0 / 5 &bull; Ready</span>
+    </div>
+
+    <div id="stageDesc" class="desc"></div>
+
+    <div class="blocks">
+      <div id="blkArm" class="blk"><div class="blk-t">ARM Cortex-A9</div><div class="blk-s">ps7 (.elf)</div></div>
+      <div id="blkSc" class="blk"><div class="blk-t">SmartConnect</div><div class="blk-s">AXI Bus (100 MHz)</div></div>
+      <div id="blkDma" class="blk"><div class="blk-t">dma_axi32</div><div class="blk-s">0x43C00000 (APB)</div></div>
+      <div id="blkBram" class="blk"><div class="blk-t">Shared BRAM</div><div class="blk-s">0x40000000 (8 KB)</div></div>
+    </div>
+
+    <div class="bottom-grid">
+      <div class="panel">
+        <div class="panel-hdr">
+          <span>ZedBoard LEDs (LD7 &larr; LD0)</span>
+          <span style="font-family:var(--mono); color:var(--muted-foreground);">LVCMOS33</span>
+        </div>
+        <div id="ledRow" class="led-row"></div>
+        <div style="font-size:11px; color:var(--muted-foreground); margin-top:10px; font-family:var(--mono);">
+          LD0=Clk &bull; LD1=Idle &bull; LD2=INT &bull; LD3=Rd &bull; LD4=Wr &bull; LD5=Err &bull; LD6=PASS &bull; LD7=FAIL
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr">
+          <span>Vitis Serial Monitor (UART)</span>
+          <span style="font-family:var(--mono); color:var(--muted-foreground);">115200 8N1</span>
+        </div>
+        <pre id="uartBox"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ledMeta = [
+      { id: 7, name: "LD7", role: "FAIL", color: "#ef4444" },
+      { id: 6, name: "LD6", role: "PASS", color: "#10b981" },
+      { id: 5, name: "LD5", role: "ERR",  color: "#ef4444" },
+      { id: 4, name: "LD4", role: "WR",   color: "#10b981" },
+      { id: 3, name: "LD3", role: "RD",   color: "#10b981" },
+      { id: 2, name: "LD2", role: "INT",  color: "#f59e0b" },
+      { id: 1, name: "LD1", role: "IDLE", color: "#10b981" },
+      { id: 0, name: "LD0", role: "CLK",  color: "#10b981" }
+    ];
+
+    const stages = [
+      {
+        badge: "Stage 0 / 5 \u2022 Ready",
+        desc: "Click <strong>\u25b6 Simulate Vitis Run</strong> or <strong>Next Step</strong> to watch what happens when you dump the bitstream and run <code>dma_test_app.elf</code> on the ZedBoard.",
+        active: [],
+        leds: { 7:0, 6:0, 5:0, 4:0, 3:0, 2:0, 1:0, 0:0 },
+        blink0: false,
+        uart: "(Waiting for Vitis Run...)"
+      },
+      {
+        badge: "Stage 1 / 5 \u2022 Program FPGA + Boot ARM",
+        desc: "Vitis flashes <code>DMA_32_bit_design_1_wrapper.bit</code> onto the FPGA and launches <code>dma_test_app.elf</code> on ARM CPU0. <strong>LD0</strong> starts blinking (100 MHz clock alive) and <strong>LD1</strong> turns ON (DMA idle).",
+        active: ["blkArm"],
+        leds: { 7:0, 6:0, 5:0, 4:0, 3:0, 2:0, 1:1, 0:1 },
+        blink0: true,
+        uart: "========================================\n ZEDBOARD 32-BIT AXI DMA HARDWARE TEST\n========================================\nBRAM Base : 0x40000000\nDMA  Base : 0x43c00000\nGPIO Base : 0x41200000"
+      },
+      {
+        badge: "Stage 2 / 5 \u2022 ARM Writes Source BRAM",
+        desc: "ARM writes 8 test words (<code>0xCAFE0000..0xCAFE0007</code>) into source BRAM at <code>0x40000100</code> and clears destination BRAM at <code>0x40000200</code> to <code>0x00000000</code>.",
+        active: ["blkArm", "blkSc", "blkBram"],
+        leds: { 7:0, 6:0, 5:0, 4:0, 3:0, 2:0, 1:1, 0:1 },
+        blink0: true,
+        uart: "========================================\n ZEDBOARD 32-BIT AXI DMA HARDWARE TEST\n========================================\nBRAM Base : 0x40000000\nDMA  Base : 0x43c00000\nGPIO Base : 0x41200000\nBRAM initialized: SRC=0x40000100 -> DST=0x40000200 (32 bytes)"
+      },
+      {
+        badge: "Stage 3 / 5 \u2022 ARM Configures & Starts DMA",
+        desc: "ARM writes SRC, DST, 32-byte size, and start registers over APB (<code>0x43C00000</code>). DMA wakes up (<strong>LD1</strong> drops briefly while busy) and takes ownership of the AXI bus.",
+        active: ["blkArm", "blkSc", "blkDma"],
+        leds: { 7:0, 6:0, 5:0, 4:0, 3:0, 2:0, 1:0, 0:1 },
+        blink0: true,
+        uart: "========================================\n ZEDBOARD 32-BIT AXI DMA HARDWARE TEST\n========================================\nBRAM Base : 0x40000000\nDMA  Base : 0x43c00000\nGPIO Base : 0x41200000\nBRAM initialized: SRC=0x40000100 -> DST=0x40000200 (32 bytes)\nDMA transfer started..."
+      },
+      {
+        badge: "Stage 4 / 5 \u2022 DMA Burst Read & Write",
+        desc: "<strong>dma_axi32</strong> autonomously bursts 32 bytes from <code>0x40000100</code> to <code>0x40000200</code> through SmartConnect (CPU not involved). <strong>LD3</strong> (Read), <strong>LD4</strong> (Write), and <strong>LD2</strong> (INT) latch ON; <strong>LD1</strong> returns ON; <strong>LD5</strong> stays OFF.",
+        active: ["blkDma", "blkSc", "blkBram"],
+        leds: { 7:0, 6:0, 5:0, 4:1, 3:1, 2:1, 1:1, 0:1 },
+        blink0: true,
+        uart: "DMA transfer started...\nDMA status: IDLE=0x00000001 CH_ACTIVE=0x00000000 INT_RAWSTAT=0x00000001"
+      },
+      {
+        badge: "Stage 5 / 5 \u2022 Verified & TEST PASSED",
+        desc: "ARM reads back all 8 destination words from <code>0x40000200</code>, confirms every word matches <code>0xCAFE0000..07</code>, prints <strong>TEST PASSED</strong>, and writes GPIO = <code>0x1</code> so <strong>LD6 (PASS)</strong> glows ON!",
+        active: ["blkArm", "blkSc", "blkBram"],
+        leds: { 7:0, 6:1, 5:0, 4:1, 3:1, 2:1, 1:1, 0:1 },
+        blink0: true,
+        uart: "DMA status: IDLE=0x00000001 CH_ACTIVE=0x00000000 INT_RAWSTAT=0x00000001\n\n--- DESTINATION BRAM CHECK ---\nWord 0 (0x40000200): Actual=0xcafe0000 Expected=0xcafe0000\nWord 1 (0x40000204): Actual=0xcafe0001 Expected=0xcafe0001\nWord 2 (0x40000208): Actual=0xcafe0002 Expected=0xcafe0002\nWord 3 (0x4000020c): Actual=0xcafe0003 Expected=0xcafe0003\nWord 4 (0x40000210): Actual=0xcafe0004 Expected=0xcafe0004\nWord 5 (0x40000214): Actual=0xcafe0005 Expected=0xcafe0005\nWord 6 (0x40000218): Actual=0xcafe0006 Expected=0xcafe0006\nWord 7 (0x4000021c): Actual=0xcafe0007 Expected=0xcafe0007\n========================================\nTEST PASSED\n========================================"
+      }
+    ];
+
+    let cur = 0, timer = null;
+    function render() {
+      const s = stages[cur];
+      document.getElementById("stageBadge").textContent = s.badge;
+      document.getElementById("stageDesc").innerHTML = s.desc;
+      ["blkArm","blkSc","blkDma","blkBram"].forEach(id => {
+        document.getElementById(id).classList.toggle("active", s.active.includes(id));
+      });
+      const row = document.getElementById("ledRow");
+      row.innerHTML = "";
+      ledMeta.forEach(m => {
+        const on = s.leds[m.id] === 1;
+        const blink = m.id === 0 && s.blink0;
+        const box = document.createElement("div");
+        const dot = document.createElement("div");
+        dot.className = "led-dot" + (blink ? " hb-blink" : "");
+        dot.style.background = on ? m.color : "#142033";
+        dot.style.boxShadow = on ? `0 0 10px ${m.color}` : "none";
+        const n = document.createElement("div");
+        n.textContent = m.name;
+        n.style.fontSize = "11px";
+        n.style.marginTop = "4px";
+        n.style.fontWeight = on ? "700" : "400";
+        const r = document.createElement("div");
+        r.textContent = m.role;
+        r.style.fontSize = "10px";
+        r.style.color = "var(--muted-foreground)";
+        box.append(dot, n, r);
+        row.appendChild(box);
+      });
+      const u = document.getElementById("uartBox");
+      u.textContent = s.uart;
+      u.scrollTop = u.scrollHeight;
+    }
+    function stopAuto() {
+      if (timer) { clearInterval(timer); timer = null; }
+      document.getElementById("btnPlay").innerHTML = "&#9654; Simulate Vitis Run";
+    }
+    document.getElementById("btnPlay").addEventListener("click", () => {
+      if (timer) { stopAuto(); return; }
+      cur = 0; render();
+      document.getElementById("btnPlay").textContent = "Pause";
+      timer = setInterval(() => {
+        if (cur < stages.length - 1) { cur++; render(); } else { stopAuto(); }
+      }, 1500);
+    });
+    document.getElementById("btnStep").addEventListener("click", () => { stopAuto(); cur = (cur + 1) % stages.length; render(); });
+    document.getElementById("btnReset").addEventListener("click", () => { stopAuto(); cur = 0; render(); });
+    render();
+  </script>
+</body>
+</html>

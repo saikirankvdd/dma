@@ -1,12 +1,34 @@
-# Provartec PR200 32-bit AXI DMA Controller: ASIC Design & Physical Implementation
+# Provartec PR200 32-bit AXI DMA Controller: FPGA Implementation & ASIC Physical Design
 
-[![Process: SkyWater 130nm](https://img.shields.io/badge/Process-SkyWater_130nm_(sky130A)-blue.svg)](#-asic-physical-design-implementation-flow)
-[![Logic Density: 9.3k Cells](https://img.shields.io/badge/Logic_Complexity-9%2C315_Cells_(1.2k_DFFs)-brightgreen.svg)](#-silicon-tapeout--timing-signoff-summary)
-[![Timing: 50MHz Signoff](https://img.shields.io/badge/Timing_Signoff-50_MHz_(Fmax:_112.36_MHz)-success.svg)](#-silicon-tapeout--timing-signoff-summary)
-[![Zero Violations](https://img.shields.io/badge/DRC%20%2F%20LVS-Zero_Violations_(Clean)-purple.svg)](#-silicon-tapeout--timing-signoff-summary)
+[![Process: SkyWater 130nm](https://img.shields.io/badge/ASIC-SkyWater_130nm_(112.36_MHz)-purple.svg)](#-silicon-tapeout--timing-signoff-summary)
+[![FPGA: ZedBoard Zynq-7000](https://img.shields.io/badge/FPGA-ZedBoard_Zynq--7000_(100_MHz)-brightgreen.svg)](#-fpga-implementation-point-of-view-vivado--vitis--zedboard)
+[![Interactive Showcase](https://img.shields.io/badge/Web_Showcase-index.html-00e5ff.svg)](index.html)
+[![Zero Violations](https://img.shields.io/badge/DRC%20%2F%20LVS-Zero_Violations_(Clean)-success.svg)](#-silicon-tapeout--timing-signoff-summary)
 [![License: LGPL v2.1](https://img.shields.io/badge/License-GNU_LGPL_v2.1-orange.svg)](#-authors--acknowledgments)
 
-A complete, production-grade ASIC implementation and silicon physical design flow for the **Provartec PR200 32-bit Dual-Core AMBA AXI3 DMA Controller (`dma_axi32`)**, hardened on the open-source **SkyWater 130nm CMOS process (`sky130_fd_sc_hd`)** using an open-source EDA toolchain (**Icarus Verilog $\to$ Yosys $\to$ OpenROAD v2.0 $\to$ KLayout v0.28**).
+A complete **dual-track hardware engineering repository** for the **Provartec PR200 32-bit Dual-Core AMBA AXI3 DMA Controller (`dma_axi32`)**, taking the exact same RTL through two complete real-world flows:
+
+1. **FPGA Implementation Point of View ([`DMA for FPGA/`](DMA%20for%20FPGA/README.md)):** Verified in **AMD Vivado 2025.2 XSim**, integrated onto the **Digilent/Avnet ZedBoard (`xc7z020clg484-1` Zynq-7000 SoC)** at **100 MHz (`+1.131 ns` WNS)** with bare-metal **ARM Cortex-A9 firmware (`dma_test_app.elf`)** built in **Vitis Unified IDE 2025.2**, featuring live **USB-UART Serial Monitor telemetry + latched `LD0`–`LD7` board LEDs**.
+2. **ASIC Physical Design Point of View (`dma_axi/` + `pd/`):** Hardened on the open-source **SkyWater 130nm CMOS process (`sky130_fd_sc_hd`)** using **Icarus Verilog $\to$ Yosys $\to$ OpenROAD v2.0 $\to$ OpenSTA $\to$ KLayout v0.28**, achieving **112.36 MHz Fmax**, **0 DRC/LVS violations**, and a **16 MB tapeout-ready GDSII**.
+
+> ### 🌐 Interactive Project Showcase & Expected Output Simulator
+> - **[`index.html`](index.html)** — Stylish electronics-themed dual-domain page explaining **what the DMA project is, why we built it**, interactive 32-byte burst trace, **FPGA POV vs. Physical Design POV**, all README checkpoints, and the full toolchain comparison. *(Enable **GitHub Pages** on `main` → `https://saikirankvdd.github.io/dma/` or open `index.html` locally in any browser.)*
+> - **[`DMA for FPGA/expected_output.html`](DMA%20for%20FPGA/expected_output.html)** — Interactive **Simulate Vitis Run / Next Step / Reset** visualizer showing expected ZedBoard `LD0`–`LD7` LEDs and `115200` baud Serial Monitor output.
+> - **[`DMA for FPGA/README.md`](DMA%20for%20FPGA/README.md)** — Complete Vivado → Bitstream → `.xsa` → Vitis → ZedBoard guide with all standalone RTL, `.xdc`, `.c`, `.xsa`, reports, and screenshots.
+
+---
+
+## 🔄 Two Points of View: FPGA Implementation vs. ASIC Physical Design
+
+| Engineering Dimension | FPGA Implementation POV ([`DMA for FPGA/`](DMA%20for%20FPGA/README.md)) | ASIC Physical Design POV (`pd/` + `synth/`) |
+| :--- | :--- | :--- |
+| **Target Silicon / Board** | **ZedBoard Zynq-7000 (`xc7z020clg484-1`)** + Kintex-7 PL baseline | **SkyWater 130nm CMOS (`sky130_fd_sc_hd`)** custom die |
+| **EDA Toolchain** | **AMD Vivado 2025.2**, **XSim**, **Vitis Unified IDE 2025.2** | **Icarus Verilog**, **GTKWave**, **Yosys**, **OpenROAD v2.0**, **OpenSTA**, **KLayout v0.28** |
+| **Clock & Timing Signoff** | **`100.00 MHz`** (`WNS = +1.131 ns`, `WHS = +0.014 ns`, `0` failing) | **`50.00 MHz` target** (`WNS = +11.10 ns`, `WHS = +0.20 ns`, **`Fmax = 112.36 MHz`**) |
+| **Scale & Resources** | `7,660` Slice LUTs (`14.40%`), `7,806` FFs (`7.34%`), `2` RAMB36E1, `1` PS7 | `9,315` std cells (`1,240` DFFs), `462.92 × 462.92 µm` die, `377` pins, `77,456` vias |
+| **Memory & Host Control** | **ARM Cortex-A9 PS** + `AXI SmartConnect` + `APB Bridge` + `8 KB BRAM` + `GPIO` | Standalone **`dma_axi32`** hard macro (`met1`–`met5` BEOL + `14,144` fillers) |
+| **Verification & Output** | XSim `TEST PASSED` (`20.7 µs`) + **115200 UART Terminal** + **ZedBoard `LD0`–`LD7`** | Self-checking bursts + 100+ stall stress + **0 DRC/LVS** |
+| **Final Deliverables** | `.bit` (`4.04 MB`), `.xsa`, `dma_test_app.elf` (`54,029 B`), [`expected_output.html`](DMA%20for%20FPGA/expected_output.html) | `dma_axi32_routed.def` (`11 MB`) & **`dma_axi32_routed.gds` (`16 MB`)** |
 
 ---
 
@@ -386,11 +408,41 @@ gtkwave sim/waveforms/dma_axi32_ultra_stress.vcd & # 4. Ultra-Stress Waveform
 
 ---
 
+## ⚡ FPGA Implementation Point of View (Vivado + Vitis + ZedBoard)
+
+> Full standalone Verilog RTL, XDC constraints, Vitis C source, exported `.xsa`, Vivado reports, screenshots, and setup instructions live inside **[`DMA for FPGA/`](DMA%20for%20FPGA/README.md)**.
+
+### How the FPGA Implementation Works (`design_1` SoC + Dual Output)
+1. **RTL Fix & XSim Proof:** Fixed floating `M0_AWID`, `M0_WID`, and `M0_ARID` ports in `dma_axi32_dual_core.v` (`= 0`) and implemented Block RAM (`RAMB36E1`) inference in [`axi3_bram_slave.v`](DMA%20for%20FPGA/rtl/axi3_bram_slave.v). [`tb_fpga_wrapper.v`](DMA%20for%20FPGA/sim/tb_fpga_wrapper.v) passed at `20,700 ns` (`mem[128..135] = cafe0000..cafe0007`).
+2. **Vivado Block Design & Wrapper ([`dma_axi32_bd_wrap.v`](DMA%20for%20FPGA/rtl/dma_axi32_bd_wrap.v)):** Connected `processing_system7_0` (Zynq ARM PS @ 100 MHz), `smartconnect_0`, `axi_apb_bridge_0` (`0x43C00000`), `axi_bram_ctrl_0` + `blk_mem_gen_0` (`0x40000000`, 8 KB), `axi_gpio_0` (`0x41200000`), and `dma_axi32_bd_wrap_0`, plus latched hardware status LEDs **`LD0`–`LD7`** (`T22..U14`, `LVCMOS33` in [`timing.xdc`](DMA%20for%20FPGA/constraints/timing.xdc)).
+3. **Timing, Power & Bitstream Signoff:** Achieved **`WNS = +1.131 ns`**, **`WHS = +0.014 ns`** at `100.00 MHz` (`0` failing endpoints, `0` DRC errors, `1.758 W` total on-chip power) and exported [`DMA_32_bit_design_1_wrapper.xsa`](DMA%20for%20FPGA/vitis/DMA_32_bit_design_1_wrapper.xsa) with bitstream included.
+4. **Vitis 2025.2 Bare-Metal Firmware ([`helloworld.c`](DMA%20for%20FPGA/vitis/src/helloworld.c)):** Compiled `dma_test_app.elf` (`54,029 B`) to write test words to `0x40000100`, start `dma_axi32` over APB to burst 32 bytes to `0x40000200`, verify every destination word, print **`TEST PASSED`** over `115200` UART, and light **`LD6` (`PASS`)**.
+
+| ZedBoard Block Design (`design_1`) | ZedBoard Routed Power (`1.758 W`) | Vitis `dma_test_app.elf` Build |
+| :---: | :---: | :---: |
+| ![ZedBoard Block Design](DMA%20for%20FPGA/docs/images/vivado_block_design.png) | ![ZedBoard Power Report](DMA%20for%20FPGA/docs/images/vivado_zedboard_power_report.jpg) | ![Vitis Build](DMA%20for%20FPGA/docs/images/vitis_dma_app_build.jpg) |
+
+* **Expected Hardware Output Simulator:** Open **[`DMA for FPGA/expected_output.html`](DMA%20for%20FPGA/expected_output.html)** (interactive *Simulate Vitis Run / Next Step / Reset* visualizer showing the live ZedBoard `LD0`–`LD7` LEDs and `115200` Serial Monitor `TEST PASSED` output).
+* **Full FPGA Guide & All 10 Captures:** See **[`DMA for FPGA/README.md`](DMA%20for%20FPGA/README.md)**.
+
+---
+
 ## 📁 Repository Directory Structure
 
 ```text
 dma/
-├── README.md                            # Comprehensive Project & Silicon Signoff Guide
+├── README.md                            # Dual-Domain Guide (ASIC Physical Design + FPGA SoC)
+├── index.html                           # Electronics-Themed Interactive Showcase (FPGA + ASIC PD)
+├── DMA for FPGA/                        # Complete AMD Vivado + Vitis + ZedBoard Implementation
+│   ├── README.md                        # Step-by-Step Vivado -> .bit -> .xsa -> Vitis -> ZedBoard Guide
+│   ├── index.html                       # Project Showcase HTML (local mirror)
+│   ├── expected_output.html             # Interactive Simulate Vitis Run / Next Step / Reset Visualizer
+│   ├── rtl/                             # Provartec dma_axi32 RTL (incl. M0_*ID=0 fix), wrappers & BRAM slave
+│   ├── sim/                             # tb_fpga_wrapper.v XSim self-checking testbench
+│   ├── constraints/                     # timing.xdc (ZedBoard LD0..LD7 LVCMOS33 pinout)
+│   ├── vitis/                           # helloworld.c ARM firmware & DMA_32_bit_design_1_wrapper.xsa
+│   ├── reports/                         # ZedBoard SoC & Kintex-7 PL timing, utilization, power, DRC
+│   └── docs/images/                     # Block design, schematics, waveforms, reports & Vitis captures
 ├── constraints/
 │   └── dma_axi32.sdc                    # SDC Timing Constraints (50 MHz signoff clock)
 ├── dma_axi/
@@ -441,4 +493,5 @@ dma/
 * **Original RTL Architecture & IP Core:** **Eyal Hochberg**, **Provartec Ltd.** ([OpenCores.org](http://www.opencores.org)). Released under the GNU Lesser General Public License (LGPL v2.1).
 * **ASIC Implementation & Physical Design:** **Physical Design & Verification Engineer**
 * **Target Foundry:** SkyWater Technology (130nm High-Density CMOS)
-* **EDA Toolchain:** OpenROAD Project, Yosys, KLayout, Icarus Verilog, GTKWave, Volare
+* **ASIC EDA Toolchain:** OpenROAD Project, Yosys, KLayout, Icarus Verilog, GTKWave, Volare
+* **FPGA Target & Toolchain:** Avnet ZedBoard (`xc7z020clg484-1`) — AMD Vivado 2025.2 & Vitis Unified IDE 2025.2

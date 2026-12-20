@@ -1,0 +1,60 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.2 (win64) Build 6299465 Fri Nov 14 19:35:11 GMT 2025
+| Date         : Tue Dec 15 23:32:37 2026
+| Host         : SAIKIRAN running 64-bit major release  (build 9200)
+| Command      : report_utilization -hierarchical -file D:/vivadoo/projects/dma_axi/reports/impl_utilization.rpt
+| Design       : fpga_wrapper
+| Device       : xc7k70tfbv676-1
+| Speed File   : -1
+| Design State : Routed
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++--------------------------------------------+----------------------------------------------+------------+------------+---------+------+------+--------+--------+------------+
+|                  Instance                  |                    Module                    | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs | RAMB36 | RAMB18 | DSP Blocks |
++--------------------------------------------+----------------------------------------------+------------+------------+---------+------+------+--------+--------+------------+
+| fpga_wrapper                               |                                        (top) |       1654 |       1600 |      54 |    0 | 1244 |      1 |      0 |          0 |
+|   (fpga_wrapper)                           |                                        (top) |          0 |          0 |       0 |    0 |    0 |      0 |      0 |          0 |
+|   u_bram                                   |                              axi3_bram_slave |         99 |         99 |       0 |    0 |   80 |      1 |      0 |          0 |
+|   u_dma                                    |                                    dma_axi32 |       1555 |       1501 |      54 |    0 | 1164 |      0 |      0 |          0 |
+|     dma_axi32_dual_core                    |                          dma_axi32_dual_core |       1555 |       1501 |      54 |    0 | 1164 |      0 |      0 |          0 |
+|       dma_axi32_core0_top                  |                          dma_axi32_core0_top |       1452 |       1398 |      54 |    0 | 1065 |      0 |      0 |          0 |
+|         dma_axi32_core0                    |                              dma_axi32_core0 |       1452 |       1398 |      54 |    0 | 1065 |      0 |      0 |          0 |
+|           dma_axi32_core0_axim_rd          |                      dma_axi32_core0_axim_rd |        200 |        200 |       0 |    0 |  127 |      0 |      0 |          0 |
+|             (dma_axi32_core0_axim_rd)      |                      dma_axi32_core0_axim_rd |         85 |         85 |       0 |    0 |   34 |      0 |      0 |          0 |
+|             dma_axi32_axim_rcmd            |                  dma_axi32_core0_axim_cmd_39 |         80 |         80 |       0 |    0 |   78 |      0 |      0 |          0 |
+|               (dma_axi32_axim_rcmd)        |                  dma_axi32_core0_axim_cmd_39 |         47 |         47 |       0 |    0 |   66 |      0 |      0 |          0 |
+|           dma_axi32_core0_axim_wr          |                      dma_axi32_core0_axim_wr |        208 |        186 |      22 |    0 |  214 |      0 |      0 |          0 |
+|             dma_axi32_axim_wdata           |                   dma_axi32_core0_axim_wdata |        134 |        112 |      22 |    0 |  127 |      0 |      0 |          0 |
+|               data_fifo                    |                   prgen_fifo__parameterized2 |         54 |         32 |      22 |    0 |   45 |      0 |      0 |          0 |
+|             dma_axi32_axim_wcmd            |                     dma_axi32_core0_axim_cmd |         66 |         66 |       0 |    0 |   78 |      0 |      0 |          0 |
+|               (dma_axi32_axim_wcmd)        |                     dma_axi32_core0_axim_cmd |         42 |         42 |       0 |    0 |   66 |      0 |      0 |          0 |
+|           dma_axi32_core0_channels         |                     dma_axi32_core0_channels |        999 |        967 |      32 |    0 |  696 |      0 |      0 |          0 |
+|             dma_axi32_core0_ch0            |                           dma_axi32_core0_ch |        996 |        964 |      32 |    0 |  693 |      0 |      0 |          0 |
+|               dma_axi32_ch_reg             |                       dma_axi32_core0_ch_reg |        476 |        476 |       0 |    0 |  259 |      0 |      0 |          0 |
+|                 (dma_axi32_ch_reg)         |                       dma_axi32_core0_ch_reg |        284 |        284 |       0 |    0 |  231 |      0 |      0 |          0 |
+|                 delay_ch_update            |                                prgen_delay_9 |         69 |         69 |       0 |    0 |    1 |      0 |      0 |          0 |
+|                 rawstat                    |                                prgen_rawstat |         74 |         74 |       0 |    0 |   13 |      0 |      0 |          0 |
+|               dma_axi32_ch_calc_rd         |                      dma_axi32_core0_ch_calc |         86 |         86 |       0 |    0 |   62 |      0 |      0 |          0 |
+|                 dma_axi32_ch_calc_size     |                 dma_axi32_core0_ch_calc_size |         64 |         64 |       0 |    0 |   28 |      0 |      0 |          0 |
+|               dma_axi32_ch_calc_wr         |      dma_axi32_core0_ch_calc__parameterized0 |         97 |         97 |       0 |    0 |   62 |      0 |      0 |          0 |
+|                 dma_axi32_ch_calc_size     | dma_axi32_core0_ch_calc_size__parameterized0 |         76 |         76 |       0 |    0 |   29 |      0 |      0 |          0 |
+|               dma_axi32_ch_fifo_ctrl       |                 dma_axi32_core0_ch_fifo_ctrl |        258 |        226 |      32 |    0 |  217 |      0 |      0 |          0 |
+|                 dma_axi32_ch_fifo          |                      dma_axi32_core0_ch_fifo |         84 |         52 |      32 |    0 |   32 |      0 |      0 |          0 |
+|                 dma_axi32_ch_wr_slicer     |                 dma_axi32_core0_ch_wr_slicer |         94 |         94 |       0 |    0 |  115 |      0 |      0 |          0 |
+|                   (dma_axi32_ch_wr_slicer) |                 dma_axi32_core0_ch_wr_slicer |         85 |         85 |       0 |    0 |  113 |      0 |      0 |          0 |
+|       dma_axi32_reg                        |                                dma_axi32_reg |         68 |         68 |       0 |    0 |   97 |      0 |      0 |          0 |
+|         (dma_axi32_reg)                    |                                dma_axi32_reg |         65 |         65 |       0 |    0 |   96 |      0 |      0 |          0 |
++--------------------------------------------+----------------------------------------------+------------+------------+---------+------+------+--------+--------+------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+

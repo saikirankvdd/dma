@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PR200 32-bit AXI3 DMA Controller | FPGA &amp; ASIC Physical Design Showcase</title>
+  <style>
+    :root {
+      --bg: #060a10;
+      --bg-grid: rgba(0, 229, 255, 0.045);
+      --panel: #0d1420;
+      --panel-2: #111b2b;
+      --border: #1e2d45;
+      --border-glow: rgba(0, 229, 255, 0.35);
+      --text: #e6edf7;
+      --muted: #8fa3bf;
+      --cyan: #00e5ff;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --violet: #a855f7;
+      --red: #ef4444;
+      --mono: "Cascadia Code", "JetBrains Mono", Consolas, "Courier New", monospace;
+      --sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      background-image:
+        linear-gradient(to right, var(--bg-grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--bg-grid) 1px, transparent 1px),
+        radial-gradient(circle at 15% 10%, rgba(0, 229, 255, 0.09), transparent 40%),
+        radial-gradient(circle at 85% 25%, rgba(168, 85, 247, 0.09), transparent 45%);
+      background-size: 32px 32px, 32px 32px, 100% 100%, 100% 100%;
+    }
+
+    code, pre, .mono { font-family: var(--mono); }
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Top Nav */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(12px);
+      background: rgba(6, 10, 16, 0.88);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+    .chip-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1.5px solid var(--cyan);
+      background: linear-gradient(135deg, rgba(0,229,255,0.22), rgba(16,185,129,0.18));
+      display: grid;
+      place-items: center;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--cyan);
+      box-shadow: 0 0 12px rgba(0,229,255,0.25);
+    }
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 13px;
+      align-items: center;
+    }
+    .nav-links a { color: var(--muted); font-weight: 500; }
+    .nav-links a:hover { color: var(--cyan); text-decoration: none; }
+    .gh-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--cyan);
+      background: rgba(0, 229, 255, 0.1);
+      color: var(--cyan) !important;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+
+    /* Hero */
+    .hero {
+      position: relative;
+      padding: 34px;
+      border-radius: 16px;
+      background: linear-gradient(145deg, rgba(13,20,32,0.96), rgba(17,27,43,0.92));
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255,255,255,0.05);
+      overflow: hidden;
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: 16px;
+      border: 1px solid transparent;
+      background: linear-gradient(90deg, rgba(0,229,255,0.35), rgba(168,85,247,0.3), rgba(16,185,129,0.35)) border-box;
+      -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+    }
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: rgba(6, 10, 16, 0.7);
+      color: var(--muted);
+    }
+    .badge.cyan { border-color: rgba(0,229,255,0.45); color: var(--cyan); }
+    .badge.green { border-color: rgba(16,185,129,0.45); color: var(--green); }
+    .badge.violet { border-color: rgba(168,85,247,0.45); color: #c084fc; }
+    .badge.amber { border-color: rgba(245,158,11,0.45); color: var(--amber); }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(26px, 4vw, 38px);
+      line-height: 1.2;
+      letter-spacing: -0.4px;
+    }
+    .hero p.lead {
+      margin: 0 0 22px;
+      color: var(--muted);
+      max-width: 900px;
+      font-size: 16px;
+    }
+
+    /* Perspective Switcher */
+    .mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin: 26px 0 10px;
+      padding: 12px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .mode-btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: 0.18s ease;
+    }
+    .mode-btn:hover { color: var(--text); border-color: var(--cyan); }
+    .mode-btn.active {
+      background: rgba(0, 229, 255, 0.15);
+      border-color: var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.18);
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-top: 20px;
+    }
+    .kpi {
+      padding: 16px;
+      border-radius: 12px;
+      background: rgba(6, 10, 16, 0.65);
+      border: 1px solid var(--border);
+    }
+    .kpi .label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+    .kpi .val {
+      margin-top: 6px;
+      font-size: 22px;
+      font-weight: 700;
+      font-family: var(--mono);
+      color: var(--cyan);
+    }
+    .kpi .sub {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Section Headings */
+    .section {
+      margin-top: 40px;
+    }
+    .section-hdr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-hdr h2 {
+      margin: 0;
+      font-size: 22px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .tag-pov {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    .tag-fpga { background: rgba(16,185,129,0.16); color: var(--green); border: 1px solid rgba(16,185,129,0.45); }
+    .tag-asic { background: rgba(168,85,247,0.16); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.45); }
+    .tag-core { background: rgba(0,229,255,0.14); color: var(--cyan); border: 1px solid rgba(0,229,255,0.4); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+      gap: 18px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .card h3 {
+      margin: 0 0 10px;
+      font-size: 16px;
+      color: var(--text);
+    }
+    .card p, .card li { color: var(--muted); font-size: 14px; }
+    .card ul { margin: 8px 0 0; padding-left: 18px; }
+
+    /* Worked Interactive DMA Demo */
+    .sim-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .sim-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #0891b2, #0284c7);
+      border-color: var(--cyan);
+      color: #fff;
+    }
+    .btn:hover { filter: brightness(1.1); }
+
+    .bus-flow {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .bus-node {
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(6, 10, 16, 0.75);
+      border: 1px solid var(--border);
+      text-align: center;
+      transition: 0.25s ease;
+    }
+    .bus-node.lit {
+      border-color: var(--cyan);
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.24);
+      transform: translateY(-2px);
+    }
+    .bus-node .n-title { font-weight: 700; font-size: 13px; }
+    .bus-node .n-addr { font-family: var(--mono); font-size: 11px; color: var(--cyan); margin-top: 3px; }
+
+    .led-board {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px;
+      border-radius: 10px;
+      background: #061812;
+      border: 1px solid #134e3a;
+    }
+    .led-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      min-width: 58px;
+    }
+    .led-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #14261f;
+      border: 1px solid #2b4c3f;
+      transition: 0.2s ease;
+    }
+    .led-dot.on-green { background: #10b981; box-shadow: 0 0 12px #10b981; border-color: #6ee7b7; }
+    .led-dot.on-amber { background: #f59e0b; box-shadow: 0 0 12px #f59e0b; border-color: #fcd34d; }
+    .led-dot.on-red { background: #ef4444; box-shadow: 0 0 12px #ef4444; border-color: #fca5a5; }
+    @keyframes blinkHb { 0%,49% { opacity: 1; } 50%,100% { opacity: 0.25; } }
+    .hb-anim { animation: blinkHb 0.67s infinite; }
+
+    .term-pre {
+      margin: 0;
+      padding: 14px;
+      border-radius: 10px;
+      background: #04070c;
+      border: 1px solid var(--border);
+      color: #a7f3d0;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.5;
+      max-height: 240px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 11px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: rgba(17, 27, 43, 0.9);
+      color: var(--cyan);
+      font-family: var(--mono);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    tr:last-child td { border-bottom: none; }
+    td strong { color: var(--text); }
+    .met {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 11px;
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--green);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    /* Checkpoints Timeline */
+    .cp-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 14px;
+    }
+    .cp-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--violet);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .cp-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .cp-num {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: #d8b4fe;
+      background: rgba(168, 85, 247, 0.15);
+      border: 1px solid rgba(168, 85, 247, 0.4);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .cp-file {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--cyan);
+    }
+
+    /* Silicon Layer Explorer */
+    .layer-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .layer-tab {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .layer-tab.active {
+      border-color: var(--violet);
+      background: rgba(168, 85, 247, 0.16);
+      color: #e9d5ff;
+    }
+    .layer-stack-bar {
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .metal-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 12px;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+
+    .hidden { display: none !important; }
+    .footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 13px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="chip-icon">DMA32</div>
+        <span>PR200 32-bit AXI3 DMA Controller</span>
+      </div>
+      <nav class="nav-links">
+        <a href="#why-dma">What &amp; Why</a>
+        <a href="#worked-example">Live Example</a>
+        <a href="#fpga-pov">FPGA POV</a>
+        <a href="#asic-pov">Physical Design POV</a>
+        <a href="#tech-stack">Tech Stack &amp; Tools</a>
+        <a class="gh-pill" href="https://github.com/saikirankvdd/dma" target="_blank" rel="noopener">github.com/saikirankvdd/dma &#8599;</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="badge-row">
+        <span class="badge cyan">IP: Provartec PR200 (dma_axi32)</span>
+        <span class="badge green">FPGA: ZedBoard Zynq-7000 @ 100 MHz</span>
+        <span class="badge violet">ASIC PD: SkyWater 130nm (sky130_fd_sc_hd) @ 50 MHz</span>
+        <span class="badge amber">Status: Bitstream + ELF Ready | GDSII 0 DRC</span>
+      </div>
+      <h1>Dual-Domain Hardware Engineering:<br />32-Bit AXI3 DMA from Silicon GDSII to ZedBoard SoC</h1>
+      <p class="lead">
+        Complete end-to-end engineering documentation of the <strong>Provartec PR200 Dual-Core 32-bit AMBA AXI3 DMA Controller (<code>dma_axi32</code>)</strong> &mdash; verified across RTL simulation, hardened into a tapeout-ready <strong>16 MB GDSII</strong> on SkyWater 130nm CMOS, and integrated as a live Zynq-7000 SoC peripheral with ARM C firmware, UART telemetry, and ZedBoard LEDs.
+      </p>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="label">FPGA Timing Signoff (ZedBoard)</div>
+          <div class="val" style="color: var(--green);">+1.131 ns WNS</div>
+          <div class="sub">100.00 MHz &bull; 0 failing endpoints &bull; 0 DRC</div>
+        </div>
+        <div class="kpi">
+          <div class="label">ASIC STA Signoff (Sky130)</div>
+          <div class="val" style="color: #d8b4fe;">112.36 MHz Fmax</div>
+          <div class="sub">50 MHz target &bull; WNS +11.10 ns &bull; WHS +0.20 ns</div>
+        </div>
+        <div class="kpi">
+          <div class="label">ASIC Die &amp; Cell Complexity</div>
+          <div class="val">9,315 Cells</div>
+          <div class="sub">462.92 &times; 462.92 &mu;m &bull; 377 pins &bull; 77,456 vias</div>
+        </div>
+        <div class="kpi">
+          <div class="label">ZedBoard SoC Utilization</div>
+          <div class="val" style="color: var(--amber);">14.40% LUTs</div>
+          <div class="sub">7,660 LUTs &bull; 7,806 FFs &bull; 2 RAMB36E1 &bull; 1.758 W</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PERSPECTIVE FILTER -->
+    <div class="mode-bar">
+      <span class="mono" style="font-size:12px; color:var(--muted);">VIEW FILTER:</span>
+      <button class="mode-btn active" data-mode="both">Both (Full End-to-End)</button>
+      <button class="mode-btn" data-mode="fpga">FPGA Implementation POV Only</button>
+      <button class="mode-btn" data-mode="asic">Physical Design (ASIC) POV Only</button>
+    </div>
+
+    <!-- WHAT & WHY -->
+    <section id="why-dma" class="section">
+      <div class="section-hdr">
+        <h2>What Is the DMA Project &amp; Why Are We Doing It? <span class="tag-pov tag-core">Core Architecture</span></h2>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>The Bottleneck Without DMA (Why It Is Needed)</h3>
+          <p>
+            In any System-on-Chip (SoC) such as ARM Cortex-A9 or RISC-V, using the CPU for bulk memory-to-memory or peripheral-to-memory copies (Programmed I/O) stalls the processor core: the CPU must fetch a word, store it in a register, write it back out, increment pointers, and loop thousands of times.
+          </p>
+          <ul>
+            <li><strong>CPU Offload:</strong> The ARM CPU writes only 10 small control words over a low-bandwidth <strong>APB3</strong> bus and immediately returns to application work.</li>
+            <li><strong>Autonomous Bursting:</strong> The <code>dma_axi32</code> takes ownership of the high-speed <strong>32-bit AMBA AXI3</strong> bus as an active Master and moves bursts directly between memories.</li>
+            <li><strong>Real-Time Hardware Validation:</strong> Designing a DMA tests the hardest digital engineering concepts: split-transaction AXI read/write channels, FIFO rate-matching, backpressure, clock-tree skew, and full physical routing.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Provartec PR200 Hardware Architecture</h3>
+          <p>
+            We selected the open-source <strong>Provartec PR200 (<code>dma_axi32</code>)</strong> controller because it mirrors real commercial SoC DMA IPs:
+          </p>
+          <ul>
+            <li><strong>Dual Independent Cores (<code>core0</code> / <code>core1</code>):</strong> Supports concurrent channels and bi-directional memory transfers.</li>
+            <li><strong>AMBA AXI3 Master (32-bit):</strong> Separate <code>AW</code>, <code>W</code>, <code>B</code>, <code>AR</code>, <code>R</code> channels with 1–16 beat <code>INCR</code>, <code>WRAP</code>, and <code>FIXED</code> bursts.</li>
+            <li><strong>AMBA APB3 Slave (<code>0x43C00000</code>):</strong> Register interface for source/destination base addresses, byte count, static burst config, and interrupts.</li>
+            <li><strong>Scatter-Gather &amp; Internal FIFO:</strong> Linked-list descriptor chaining plus internal FIFO storage to absorb slave wait states cleanly.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE WORKED EXAMPLE -->
+    <section id="worked-example" class="section">
+      <div class="section-hdr">
+        <h2>Worked Example: 32-Byte Burst Transfer (<code>0xCAFE0000..0xCAFE0007</code>) <span class="tag-pov tag-core">Interactive Walkthrough</span></h2>
+      </div>
+      <div class="sim-box">
+        <div class="sim-controls">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="simPlay" class="btn btn-primary">&#9654; Run Transfer Animation</button>
+            <button id="simNext" class="btn">Step Forward</button>
+            <button id="simReset" class="btn">Reset</button>
+          </div>
+          <span id="simBadge" class="badge cyan">Stage 0 / 5 &bull; Idle</span>
+        </div>
+
+        <p id="simText" style="margin:0 0 12px; font-size:14px; color:var(--text);">
+          Click <strong>&#9654; Run Transfer Animation</strong> to trace the exact 8-word (32-byte) transfer from <code>0x40000100</code> to <code>0x40000200</code> verified on XSim and built for ZedBoard.
+        </p>
+
+        <div class="bus-flow">
+          <div id="nodeCpu" class="bus-node">
+            <div class="n-title">ARM Cortex-A9 PS</div>
+            <div class="n-addr">dma_test_app.elf</div>
+          </div>
+          <div id="nodeApb" class="bus-node">
+            <div class="n-title">AXI-APB3 Bridge</div>
+            <div class="n-addr">0x43C00000</div>
+          </div>
+          <div id="nodeDma" class="bus-node">
+            <div class="n-title">dma_axi32 Core0</div>
+            <div class="n-addr">AXI3 Master (32b)</div>
+          </div>
+          <div id="nodeSc" class="bus-node">
+            <div class="n-title">AXI SmartConnect</div>
+            <div class="n-addr">100 MHz Crossbar</div>
+          </div>
+          <div id="nodeBram" class="bus-node">
+            <div class="n-title">Shared 8KB BRAM</div>
+            <div class="n-addr">0x40000100 &rarr; 0x40000200</div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top:14px;">
+          <div>
+            <div class="mono" style="font-size:12px; color:var(--muted); margin-bottom:6px;">ZEDBOARD STATUS LEDs (T22 &ndash; U14, LVCMOS33)</div>
+            <div id="ledBoard" class="led-board"></div>
+            <div class="mono" style="font-size:11px; color:var(--muted); margin-top:8px;">
+              Register sequence: <code>0x010=82010010</code>, <code>0x014=82010010</code>, <code>0x018=00010000</code>, <code>0x000=SRC</code>, <code>0x004=DST</code>, <code>0x008=0x20</code>, <code>0x00C=0x3</code>, <code>0x040=1</code>, <code>0x044=1</code>, <code>0x1048=1</code>.
+            </div>
+          </div>
+          <div>
+            <div class="mono" style="font-size:12px; color:var(--muted); margin-bottom:6px;">VITIS SERIAL MONITOR OUTPUT (115200 BAUD)</div>
+            <pre id="simTerm" class="term-pre">(Click Run Transfer Animation to trace UART output...)</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FPGA POV -->
+    <section id="fpga-pov" class="section pov-fpga">
+      <div class="section-hdr">
+        <h2>Point of View 1: FPGA Implementation &amp; ZedBoard SoC Integration <span class="tag-pov tag-fpga">FPGA &bull; Vivado + Vitis 2025.2</span></h2>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <h3>1. RTL Bug Fix &amp; XSim Proof</h3>
+          <p>
+            During initial <code>tb_fpga_wrapper</code> simulation, destination BRAM stayed <code>00000000</code> because <code>M0_AWID</code>, <code>M0_WID</code>, and <code>M0_ARID</code> floated at <code>Z</code> inside <code>dma_axi32_dual_core.v</code>, producing <code>BRESP = X0</code>. Tying those ID signals to <code>1'b0</code> resolved the handshake cleanly: <strong>TEST PASSED</strong> at <code>20,700 ns</code> with <code>mem[128..135] = cafe0000..cafe0007</code>.
+          </p>
+        </div>
+        <div class="card">
+          <h3>2. Block RAM &amp; Kintex-7 Baseline</h3>
+          <p>
+            Replaced register-array storage in <code>axi3_bram_slave.v</code> with a <code>(* ram_style = "block" *)</code> simple dual-port template so Vivado infers dedicated <strong><code>RAMB36E1</code></strong> silicon tiles instead of wasting LUTRAM. Standalone Kintex-7 (<code>xc7k70t</code>) baseline closed at <code>100 MHz</code> with <code>WNS = +3.298 ns</code> and <code>0.104 W</code> power.
+          </p>
+        </div>
+        <div class="card">
+          <h3>3. ZedBoard Dual Output (A + B)</h3>
+          <p>
+            Built <code>dma_axi32_bd_wrap.v</code> for <code>design_1.bd</code> on <strong>ZedBoard (<code>xc7z020clg484-1</code>)</strong>. The ARM Cortex-A9 PS7 prints verified BRAM words over <strong>115200 UART (Option B)</strong> while latched FPGA counters drive <strong>8 LEDs <code>LD0–LD7</code> (Option A)</strong> so microsecond bursts stay visible to the eye.
+          </p>
+        </div>
+      </div>
+
+      <div class="table-wrap" style="margin-top:18px;">
+        <table>
+          <thead>
+            <tr>
+              <th>FPGA Milestone / Target</th>
+              <th>Clock &amp; Timing</th>
+              <th>Resource Utilization</th>
+              <th>Power &amp; Checks</th>
+              <th>Key Deliverable</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>XSim Behavioral Sim</strong><br /><span class="mono">tb_fpga_wrapper</span></td>
+              <td><code>100 MHz</code> (10 ns)<br />Done at <code>20,700 ns</code></td>
+              <td>32-bit AXI3 bursts<br />8 words (32 bytes)</td>
+              <td><code>AWID=WID=ARID=0</code><br /><code>BRESP=00 RRESP=00</code></td>
+              <td><span class="met">TEST PASSED</span></td>
+            </tr>
+            <tr>
+              <td><strong>Kintex-7 PL Baseline</strong><br /><span class="mono">xc7k70tfbv676-1</span></td>
+              <td><code>100.00 MHz</code><br />WNS <strong>+3.298 ns</strong>, WHS <strong>+0.082 ns</strong></td>
+              <td>1,786 Logic LUTs (4.36%)<br />1,244 FFs (1.52%), 1 RAMB36E1</td>
+              <td><strong>0.104 W</strong> (0.022W dyn)<br />0 DRC errors</td>
+              <td><span class="mono">fpga_wrapper_dryrun.bit</span></td>
+            </tr>
+            <tr>
+              <td><strong>ZedBoard SoC Impl</strong><br /><span class="mono">xc7z020clg484-1 (design_1)</span></td>
+              <td><code>100.00 MHz</code> (<code>clk_fpga_0</code>)<br />WNS <strong>+1.131 ns</strong>, WHS <strong>+0.014 ns</strong><br />0 / 26,507 failing</td>
+              <td>7,660 LUTs (14.40%)<br />7,806 FFs (7.34%)<br />2 RAMB36E1 (1.43%), 1 PS7</td>
+              <td><strong>1.758 W</strong> (1.529W PS7)<br />45.3 &deg;C junction<br />0 DRC checks</td>
+              <td><span class="mono">DMA_32_bit_design_1_wrapper.xsa</span><br />(.bit 4.04 MB + .hwh 280 KB)</td>
+            </tr>
+            <tr>
+              <td><strong>Vitis 2025.2 Firmware</strong><br /><span class="mono">dma_test_app.elf</span></td>
+              <td>Bare-metal <code>standalone</code><br /><code>ps7_cortexa9_0</code> (gcc)</td>
+              <td>text: 29,605 B, data: 1,428 B<br />bss: 22,996 B (<strong>54,029 B</strong>)</td>
+              <td>0 compile errors<br />Polls <code>0x00A0</code>/<code>0x10D0</code>/<code>0x0048</code></td>
+              <td><span class="met">ELF Built &amp; Ready</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ASIC PHYSICAL DESIGN POV -->
+    <section id="asic-pov" class="section pov-asic">
+      <div class="section-hdr">
+        <h2>Point of View 2: ASIC Physical Design &amp; README Checkpoints <span class="tag-pov tag-asic">SkyWater 130nm &bull; github.com/saikirankvdd/dma</span></h2>
+      </div>
+
+      <p style="color:var(--muted); margin-top:0;">
+        In <a href="https://github.com/saikirankvdd/dma" target="_blank" rel="noopener"><code>github.com/saikirankvdd/dma</code></a>, the exact same <strong><code>dma_axi32</code></strong> RTL (48 Verilog modules) was taken from RTL to tapeout-ready <strong>GDSII</strong> on the open-source <strong>SkyWater 130nm CMOS (<code>sky130_fd_sc_hd</code>)</strong> PDK. Below are every checkpoint and measured output documented in <code>README.md</code> and <code>PR200_DMA_Physical_Design_Final_Report.md</code>.
+      </p>
+
+      <div class="cp-list">
+        <div class="cp-card">
+          <div class="cp-head"><span class="cp-num">Checkpoint 0</span><span class="cp-file">sim/waveforms/*.vcd</span></div>
+          <h3>RTL Verification &amp; Stress Regressions</h3>
+          <p>Ran self-checking testbenches (<code>tb_dma_axi32.v</code>, <code>tb_dma_axi32_stress.v</code>, <code>tb_dma_axi32_ultra_stress.v</code>) in <strong>Icarus Verilog + GTKWave</strong>. Exercised 8-word bursts (<code>AWVALID/WLAST/BVALID</code>, <code>ARVALID/RLAST</code>), APB3 config, and 100+ random stall cycles &rarr; <strong>0 data mismatches</strong>.</p>
+        </div>
+
+        <div class="cp-card">
+          <div class="cp-head"><span class="cp-num">Checkpoint 1</span><span class="cp-file">dma_axi32_synth.v (2.3 MB)</span></div>
+          <h3>Logic Synthesis &amp; SDC Constraints</h3>
+          <p>Synthesized with <strong>Yosys</strong> to <code>sky130_fd_sc_hd</code> and constrained via <code>dma_axi32.sdc</code> at <strong>50 MHz (T = 20.00 ns)</strong>.<br />
+          <strong>Output:</strong> <strong>9,315 standard cells</strong> (<strong>1,240 DFFs</strong>), total cell area <strong>80,487.19 &mu;m&sup2;</strong> (<code>50,560.12</code> comb + <code>29,927.07</code> seq).</p>
+        </div>
+
+        <div class="cp-card">
+          <div class="cp-head"><span class="cp-num">Checkpoint 2</span><span class="cp-file">dma_axi32_pdn.def (2.6 MB)</span></div>
+          <h3>Floorplanning &amp; 377 Perimeter Pins</h3>
+          <p><strong>OpenROAD</strong> initialized a 1.0 aspect-ratio die:<br />
+          <strong>Output:</strong> Die <strong>462.92 &times; 462.92 &mu;m</strong> (<code>0.214 mm&sup2;</code>), Core <strong>422.28 &times; 418.88 &mu;m</strong> (<code>46.3%</code> density). Placed <strong>377 perimeter pins</strong> on <code>met2</code> (vertical) &amp; <code>met3</code> (horizontal).</p>
+        </div>
+
+        <div class="cp-card">
+          <div class="cp-head"><span class="cp-num">Checkpoint 3</span><span class="cp-file">PDN Power Mesh</span></div>
+          <h3>Power Distribution Network (PDN)</h3>
+          <p>Built multi-layer low-IR-drop power grid:<br />
+          <strong>Output:</strong> <code>met1</code> horizontal stdcell rails (<code>0.48 &mu;m</code>), <code>met4</code> horizontal straps (<code>1.6 &mu;m</code> width, <code>27.2 &mu;m</code> pitch), <code>met5</code> vertical trunks (<code>1.6 &mu;m</code> width, <code>27.2 &mu;m</code> pitch).</p>
+        </div>
+
+        <div class="cp-card">
+          <div class="cp-head"><span class="cp-num">Checkpoint 4</span><span class="cp-file">dma_axi32_placed.def (2.9 MB)</span></div>
+          <h3>Standard Cell Placement &amp; Welltaps</h3>
+          <p><strong>RePlace</strong> global placement + <strong>OpenDP</strong> legalization:<br />
+          <strong>Output:</strong> Inserted <strong>2,340 tapcells</strong> (max <code>14 &mu;m</code> spacing against latch-up), overflow <code>0.098</code>, <code>49</code> buffers, <code>96</code> resized drivers, avg displacement <code>2.2 &mu;m</code>, <strong>0 overlaps</strong>.</p>
+        </div>
+
+        <div class="cp-card">
+          <div class="cp-head"><span class="cp-num">Checkpoint 5</span><span class="cp-file">dma_axi32_cts.def (3.0 MB)</span></div>
+          <h3>Clock Tree Synthesis (CTS)</h3>
+          <p><strong>TritonCTS</strong> built a 7-level balanced H-tree across <strong>1,625 register sinks</strong>:<br />
+          <strong>Output:</strong> <strong>145 clock buffers</strong> (depth 3 min/max), latency <code>0.69 ns / 0.61 ns</code>, <strong>Setup Skew 0.31 ns</strong>, <strong>Hold Skew -0.38 ns</strong>, plus <strong>342 hold buffers</strong>.</p>
+        </div>
+
+        <div class="cp-card">
+          <div class="cp-head"><span class="cp-num">Checkpoint 6</span><span class="cp-file">dma_axi32_routed.def (11 MB)</span></div>
+          <h3>5-Metal Routing &amp; Filler Insertion</h3>
+          <p><strong>FastRoute + TritonRoute</strong> (12 threads) routed <code>9,473</code> nets + <code>route.guide</code> (2.7 MB):<br />
+          <strong>Output:</strong> <strong>77,456 vias</strong>, <strong>339,690 &mu;m (34.0 cm)</strong> wirelength (<code>met1</code> 129,163 + <code>met2</code> 167,470 + <code>met3</code> 29,703 + <code>met4</code> 13,353 &mu;m), <strong>14,144 fillers</strong>.</p>
+        </div>
+
+        <div class="cp-card">
+          <div class="cp-head"><span class="cp-num">Checkpoint 7</span><span class="cp-file">sta_setup.rpt / sta_hold.rpt</span></div>
+          <h3>RC Extraction &amp; Signoff STA</h3>
+          <p><strong>OpenSTA</strong> post-route timing signoff at <strong>50.00 MHz</strong> (<code>20.0 ns</code>):<br />
+          <strong>Output:</strong> <strong>WNS = +11.10 ns</strong>, <strong>WHS = +0.20 ns</strong>, <strong>TNS = 0.00 ns</strong>, achieving <strong>Fmax = 112.36 MHz</strong> (<code>+124%</code> margin).</p>
+        </div>
+
+        <div class="cp-card">
+          <div class="cp-head"><span class="cp-num">Checkpoint 8 &amp; 9</span><span class="cp-file">dma_axi32_routed.gds (16 MB)</span></div>
+          <h3>Physical Verification &amp; GDSII Tapeout</h3>
+          <p>Merged routed DEF + Sky130 LEF/GDS in <strong>KLayout v0.28.16</strong> across all FEOL &amp; BEOL masks:<br />
+          <strong>Output:</strong> <strong>0 DRC / LVS violations</strong>, all LEF cells matched GDS cells, production <strong>16 MB GDSII</strong> + <strong>18 inspection scripts</strong>.</p>
+        </div>
+      </div>
+
+      <!-- Interactive Silicon Layer Stack -->
+      <div class="card" style="margin-top:18px;">
+        <h3>Interactive SkyWater 130nm Silicon Layer Stack (From README Gallery)</h3>
+        <div class="layer-tabs">
+          <button class="layer-tab active" data-layer="feol">Part 1: FEOL (Wells, Diff, Poly)</button>
+          <button class="layer-tab" data-layer="vias">Part 2: Vertical (Contacts &amp; Vias)</button>
+          <button class="layer-tab" data-layer="beol">Part 3: BEOL (5-Metal Routing Stack)</button>
+        </div>
+        <div id="layerDetails" class="layer-stack-bar"></div>
+      </div>
+    </section>
+
+    <!-- TECH STACK & TOOLS -->
+    <section id="tech-stack" class="section">
+      <div class="section-hdr">
+        <h2>Technology Stack, Design Choices &amp; Why We Used Each Tool <span class="tag-pov tag-core">Toolchain Architecture</span></h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Domain</th>
+              <th>Technology / Tool Used</th>
+              <th>Commercial / Alt Equivalent</th>
+              <th>Why We Used It &amp; Role in This Project</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Target IP &amp; Bus Protocol</strong></td>
+              <td>Provartec PR200 <code>dma_axi32</code><br />AMBA AXI3 + APB3</td>
+              <td>ARM PL330 / Xilinx AXI DMA</td>
+              <td>Clean 32-bit open-source RTL supporting AXI3 burst read/write, APB3 register config, and scatter-gather without vendor lock-in.</td>
+            </tr>
+            <tr>
+              <td><strong>ASIC Process PDK</strong></td>
+              <td>SkyWater 130nm (<code>sky130_fd_sc_hd</code>)<br />via <strong>Volare</strong></td>
+              <td>TSMC 130nm / 180nm</td>
+              <td>Open-source manufacturable CMOS PDK with 5 metal layers, full Liberty timing (.lib), LEF abstracts, and KLayout tech files for real tapeout GDSII.</td>
+            </tr>
+            <tr>
+              <td><strong>ASIC Sim &amp; Synthesis</strong></td>
+              <td><strong>Icarus Verilog + GTKWave</strong><br /><strong>Yosys</strong></td>
+              <td>VCS / QuestaSim<br />Synopsys Design Compiler</td>
+              <td>Fast cycle-accurate verification across 100+ random stall cycles and deterministic mapping of 48 Verilog files into 9,315 Sky130 standard cells.</td>
+            </tr>
+            <tr>
+              <td><strong>ASIC Place &amp; Route + STA</strong></td>
+              <td><strong>OpenROAD v2.0</strong> (RePlace, OpenDP, TritonCTS, FastRoute, TritonRoute) + <strong>OpenSTA</strong></td>
+              <td>Cadence Innovus<br />Synopsys ICC2 + Tempus</td>
+              <td>Executes full RTL-to-GDSII physical design (floorplan, PDN, 7-level H-tree CTS, 12-thread routing) and parasitic-extracted signoff timing.</td>
+            </tr>
+            <tr>
+              <td><strong>GDSII Stream-Out &amp; Inspect</strong></td>
+              <td><strong>KLayout v0.28.16</strong></td>
+              <td>Calibre / Virtuoso</td>
+              <td>Merges routed DEF with Sky130 cell GDS libraries (16 MB final GDSII) and provides layer-by-layer FEOL/BEOL inspection via <code>.lyp</code> scripts.</td>
+            </tr>
+            <tr>
+              <td><strong>FPGA Hardware &amp; SoC Platform</strong></td>
+              <td><strong>ZedBoard (Zynq-7000 <code>xc7z020</code>)</strong><br />(28nm FPGA + Dual ARM Cortex-A9)</td>
+              <td>Kintex-7 (PL-only baseline)</td>
+              <td>Pairs programmable FPGA logic with a real ARM processor so software dynamically programs DMA over APB and prints real hardware results over UART.</td>
+            </tr>
+            <tr>
+              <td><strong>FPGA Design &amp; Embedded Tools</strong></td>
+              <td><strong>Vivado 2025.2</strong> + <strong>XSim</strong><br /><strong>Vitis Unified IDE 2025.2</strong> (<code>arm-none-eabi-gcc</code>)</td>
+              <td>Quartus / Libero</td>
+              <td>Vivado synthesizes IP Integrator blocks (SmartConnect, BRAM, APB Bridge, GPIO) into <code>.xsa</code>/<code>.bit</code>; Vitis builds bare-metal C ELF and programs JTAG+UART.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div><strong>Project Documentation Folder:</strong> <code>C:\Users\saira\.gemini\antigravity\scratch\dma_axi32_project_docs</code></div>
+      <div><strong>GitHub Repository:</strong> <a href="https://github.com/saikirankvdd/dma" target="_blank" rel="noopener">https://github.com/saikirankvdd/dma</a></div>
+    </footer>
+  </main>
+
+  <script>
+    // Mode switcher
+    document.querySelectorAll(".mode-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const m = btn.dataset.mode;
+        document.querySelectorAll(".pov-fpga").forEach(el => el.classList.toggle("hidden", m === "asic"));
+        document.querySelectorAll(".pov-asic").forEach(el => el.classList.toggle("hidden", m === "fpga"));
+      });
+    });
+
+    // Interactive DMA Walkthrough
+    const ledsMeta = [
+      { id: 7, label: "LD7", role: "FAIL", cls: "on-red" },
+      { id: 6, label: "LD6", role: "PASS", cls: "on-green" },
+      { id: 5, label: "LD5", role: "ERR",  cls: "on-red" },
+      { id: 4, label: "LD4", role: "WR",   cls: "on-green" },
+      { id: 3, label: "LD3", role: "RD",   cls: "on-green" },
+      { id: 2, label: "LD2", role: "INT",  cls: "on-amber" },
+      { id: 1, label: "LD1", role: "IDLE", cls: "on-green" },
+      { id: 0, label: "LD0", role: "CLK",  cls: "on-green" }
+    ];
+
+    const simStages = [
+      {
+        badge: "Stage 0 / 5 \u2022 Idle",
+        text: "Click <strong>\u25b6 Run Transfer Animation</strong> to trace the exact 8-word (32-byte) transfer from <code>0x40000100</code> to <code>0x40000200</code> verified on XSim and built for ZedBoard.",
+        nodes: [],
+        leds: {},
+        blink0: false,
+        term: "(Click Run Transfer Animation to trace UART output...)"
+      },
+      {
+        badge: "Stage 1 / 5 \u2022 Bitstream & ARM Boot",
+        text: "Vitis flashes <code>DMA_32_bit_design_1_wrapper.bit</code> + downloads <code>dma_test_app.elf</code>. 100 MHz clock starts: <strong>LD0</strong> blinks (~1.5 Hz) and <strong>LD1</strong> (IDLE) glows.",
+        nodes: ["nodeCpu"],
+        leds: { 0:1, 1:1 },
+        blink0: true,
+        term: "========================================\n ZEDBOARD 32-BIT AXI DMA HARDWARE TEST\n========================================\nBRAM Base : 0x40000000\nDMA  Base : 0x43c00000\nGPIO Base : 0x41200000"
+      },
+      {
+        badge: "Stage 2 / 5 \u2022 ARM Writes Source BRAM",
+        text: "ARM CPU writes <code>0xCAFE0000..0xCAFE0007</code> into Source BRAM (<code>0x40000100</code>) and clears Destination BRAM (<code>0x40000200</code>) to zero.",
+        nodes: ["nodeCpu", "nodeSc", "nodeBram"],
+        leds: { 0:1, 1:1 },
+        blink0: true,
+        term: "========================================\n ZEDBOARD 32-BIT AXI DMA HARDWARE TEST\n========================================\nBRAM Base : 0x40000000\nDMA  Base : 0x43c00000\nGPIO Base : 0x41200000\nBRAM initialized: SRC=0x40000100 -> DST=0x40000200 (32 bytes)"
+      },
+      {
+        badge: "Stage 3 / 5 \u2022 APB Configuration & Start",
+        text: "ARM configures <code>dma_axi32</code> via AXI-APB3 Bridge (<code>0x43C00000</code>) and triggers <code>CORE0_START</code>. <strong>LD1</strong> drops briefly as DMA activates.",
+        nodes: ["nodeCpu", "nodeApb", "nodeDma"],
+        leds: { 0:1, 1:0 },
+        blink0: true,
+        term: "========================================\n ZEDBOARD 32-BIT AXI DMA HARDWARE TEST\n========================================\nBRAM initialized: SRC=0x40000100 -> DST=0x40000200 (32 bytes)\nDMA transfer started..."
+      },
+      {
+        badge: "Stage 4 / 5 \u2022 Autonomous AXI3 Burst",
+        text: "<strong>dma_axi32</strong> bursts 32 bytes from <code>0x40000100</code> to <code>0x40000200</code> over SmartConnect. <strong>LD3 (RD)</strong>, <strong>LD4 (WR)</strong>, and <strong>LD2 (INT)</strong> latch ON; <strong>LD1</strong> returns ON; <strong>LD5</strong> stays OFF.",
+        nodes: ["nodeDma", "nodeSc", "nodeBram"],
+        leds: { 0:1, 1:1, 2:1, 3:1, 4:1 },
+        blink0: true,
+        term: "DMA transfer started...\nDMA status: IDLE=0x00000001 CH_ACTIVE=0x00000000 INT_RAWSTAT=0x00000001"
+      },
+      {
+        badge: "Stage 5 / 5 \u2022 Verified & TEST PASSED",
+        text: "ARM reads all 8 words from <code>0x40000200</code>, prints <strong>TEST PASSED</strong> over UART, and writes <code>0x1</code> to AXI GPIO so <strong>LD6 (PASS)</strong> lights green!",
+        nodes: ["nodeCpu", "nodeSc", "nodeBram"],
+        leds: { 0:1, 1:1, 2:1, 3:1, 4:1, 6:1 },
+        blink0: true,
+        term: "DMA status: IDLE=0x00000001 CH_ACTIVE=0x00000000 INT_RAWSTAT=0x00000001\n\n--- DESTINATION BRAM CHECK ---\nWord 0 (0x40000200): Actual=0xcafe0000 Expected=0xcafe0000\nWord 1 (0x40000204): Actual=0xcafe0001 Expected=0xcafe0001\nWord 2 (0x40000208): Actual=0xcafe0002 Expected=0xcafe0002\nWord 3 (0x4000020c): Actual=0xcafe0003 Expected=0xcafe0003\nWord 4 (0x40000210): Actual=0xcafe0004 Expected=0xcafe0004\nWord 5 (0x40000214): Actual=0xcafe0005 Expected=0xcafe0005\nWord 6 (0x40000218): Actual=0xcafe0006 Expected=0xcafe0006\nWord 7 (0x4000021c): Actual=0xcafe0007 Expected=0xcafe0007\n========================================\nTEST PASSED\n========================================"
+      }
+    ];
+
+    let simIdx = 0;
+    let simTimer = null;
+
+    function drawSim() {
+      const s = simStages[simIdx];
+      document.getElementById("simBadge").textContent = s.badge;
+      document.getElementById("simText").innerHTML = s.text;
+      ["nodeCpu","nodeApb","nodeDma","nodeSc","nodeBram"].forEach(id => {
+        document.getElementById(id).classList.toggle("lit", s.nodes.includes(id));
+      });
+      const lb = document.getElementById("ledBoard");
+      lb.innerHTML = "";
+      ledsMeta.forEach(m => {
+        const div = document.createElement("div");
+        div.className = "led-item";
+        const dot = document.createElement("div");
+        const isOn = !!s.leds[m.id];
+        dot.className = "led-dot" + (isOn ? " " + m.cls : "") + (m.id === 0 && s.blink0 ? " hb-anim" : "");
+        const t1 = document.createElement("span");
+        t1.className = "mono";
+        t1.style.fontSize = "11px";
+        t1.textContent = m.label;
+        const t2 = document.createElement("span");
+        t2.className = "mono";
+        t2.style.fontSize = "10px";
+        t2.style.color = isOn ? "var(--text)" : "var(--muted)";
+        t2.textContent = m.role;
+        div.append(dot, t1, t2);
+        lb.appendChild(div);
+      });
+      const term = document.getElementById("simTerm");
+      term.textContent = s.term;
+      term.scrollTop = term.scrollHeight;
+    }
+
+    function stopSim() {
+      if (simTimer) { clearInterval(simTimer); simTimer = null; }
+      document.getElementById("simPlay").innerHTML = "&#9654; Run Transfer Animation";
+    }
+    document.getElementById("simPlay").addEventListener("click", () => {
+      if (simTimer) { stopSim(); return; }
+      simIdx = 0;
+      drawSim();
+      document.getElementById("simPlay").textContent = "Pause";
+      simTimer = setInterval(() => {
+        if (simIdx < simStages.length - 1) { simIdx++; drawSim(); }
+        else { stopSim(); }
+      }, 1500);
+    });
+    document.getElementById("simNext").addEventListener("click", () => {
+      stopSim();
+      simIdx = (simIdx + 1) % simStages.length;
+      drawSim();
+    });
+    document.getElementById("simReset").addEventListener("click", () => {
+      stopSim();
+      simIdx = 0;
+      drawSim();
+    });
+    drawSim();
+
+    // Silicon Layer Stack Data (exact values from README.md)
+    const stackData = {
+      feol: [
+        { name: "Wells (64/20 N-well, 64/18 Deep N-well)", info: "Isolates PMOS pull-up regions in P-substrate", bg: "rgba(59,130,246,0.18)" },
+        { name: "Diffusion & Welltaps (65/20 Active, 65/44 Tap)", info: "2,340 tapcells (max 14 \u00b5m) prevent CMOS latch-up", bg: "rgba(16,185,129,0.18)" },
+        { name: "Polysilicon Gates (66/20 Poly)", info: "Forms self-aligned MOSFET channels for 9,315 cells", bg: "rgba(239,68,68,0.18)" }
+      ],
+      vias: [
+        { name: "Contacts & Local Interconnect (licon 66/44, li1 67/20, mcon 67/44)", info: "Tungsten plugs + titanium local wires up to Metal 1", bg: "rgba(245,158,11,0.18)" },
+        { name: "Inter-Metal Vias (via1, via2, via3, via4)", info: "77,456 total vertical elevators across met1 \u2192 met5", bg: "rgba(0,229,255,0.16)" }
+      ],
+      beol: [
+        { name: "Metal 1 (met1) \u2014 Horizontal", info: "129,163 \u00b5m wirelength \u2022 0.48 \u00b5m VDD/VSS cell rails + intra-cell nets", bg: "rgba(59,130,246,0.22)" },
+        { name: "Metal 2 (met2) \u2014 Vertical", info: "167,470 \u00b5m wirelength \u2022 Vertical signals & vertical I/O pins", bg: "rgba(239,68,68,0.20)" },
+        { name: "Metal 3 (met3) \u2014 Horizontal", info: "29,703 \u00b5m wirelength \u2022 Long-distance 32-bit AXI bus & horizontal pins", bg: "rgba(16,185,129,0.20)" },
+        { name: "Metal 4 (met4) \u2014 Horizontal", info: "13,353 \u00b5m signal + 1.6 \u00b5m power straps (27.2 \u00b5m pitch)", bg: "rgba(168,85,247,0.22)" },
+        { name: "Metal 5 (met5) \u2014 Vertical Power Grid", info: "0 \u00b5m signal (reserved for 1.6 \u00b5m top vertical PDN mesh)", bg: "rgba(245,158,11,0.22)" }
+      ]
+    };
+
+    function renderStack(key) {
+      const box = document.getElementById("layerDetails");
+      box.innerHTML = "";
+      stackData[key].forEach(item => {
+        const div = document.createElement("div");
+        div.className = "metal-strip";
+        div.style.background = item.bg;
+        div.innerHTML = `<strong>${item.name}</strong><span style="color:var(--muted);">${item.info}</span>`;
+        box.appendChild(div);
+      });
+    }
+    document.querySelectorAll(".layer-tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".layer-tab").forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        renderStack(tab.dataset.layer);
+      });
+    });
+    renderStack("feol");
+  </script>
+</body>
+</html>
